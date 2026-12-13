@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>رسلان | متجر المجتمع</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:990px;padding:5vw;color:#effaf8;background:radial-gradient(ellipse at 95% 0,#133f40,transparent 60%),#08151f;min-height:100vh;font:17px/1.7 system-ui}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding-bottom:24px;border-bottom:1px solid #ffffff26}strong{letter-spacing:3px}small,span{color:#89e8ce}
+h1{margin:54px 0 0;font-size:clamp(30px,5vw,48px)}p{color:#bbcfd7;margin:4px 0 30px}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:15px}
+article,section{background:#142634;border:1px solid #294653;border-radius:21px;padding:22px}
+h2{font-size:20px;margin:14px 0 24px}b{font-size:24px}
+button{background:#89e8ce;color:#102929;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:bold;width:100%;margin-top:22px;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}section{margin-top:18px;overflow-wrap:anywhere}section:empty{display:none}code{color:#89e8ce;display:block;direction:ltr;text-align:right}
+</style>
+<header><strong dir="ltr">RASLAN</strong><small>نسخة المجتمع · تجريبية</small></header>
+<h1>أدواتك الرقمية</h1>
+<p>جرّب الطلب واستلم رمزاً وهمياً. ما في أي دفع أو تحميل فعلي.</p>
+<main></main><section role="status" aria-live="polite"></section>
+<script type="module">
+const main=document.querySelector('main'), status=document.querySelector('section')
+async function load(){
+  const items=await (await fetch('/catalog')).json()
+  main.replaceChildren()
+  for(const item of items){
+    const card=document.createElement('article')
+    card.innerHTML='<span></span><h2></h2><footer><b dir="ltr"></b><small></small></footer><button></button>'
+    const [tag,title,footer,button]=card.children
+    tag.textContent='ملف رقمي / 0'+item.id
+    title.textContent=item.name
+    footer.firstChild.textContent='$'+(item.cents/100).toFixed(2)
+    footer.lastChild.textContent='المتوفر '+item.stock
+    button.disabled=!item.stock
+    const key='pending:'+item.id
+    button.textContent=item.stock?'جرّب الطلب':'نفدت الكمية'
+    button.onclick=async()=>{
+      button.disabled=true
+      const id=sessionStorage.getItem(key)||crypto.randomUUID()
+      sessionStorage.setItem(key,id)
+      try{
+        const res=await fetch('/buy/'+item.id,{method:'POST',headers:{'Idempotency-Key':id}})
+        const order=await res.json()
+        if(res.status>=500) throw Error()
+        sessionStorage.removeItem(key)
+        status.textContent=order.error||'تم الطلب التجريبي · '+item.name
+        if(!order.error){
+          for(const value of [order.delivery,order.receipt]){
+            const code=document.createElement('code')
+            code.textContent=value
+            status.append(code)
+          }
+          status.scrollIntoView({block:'nearest'})
+        }
+      }catch{status.textContent='تعذر تأكيد الطلب. أعد المحاولة بنفس الزر.';button.disabled=false;return}
+      load().catch(()=>status.append(' تعذر تحديث المخزون.'))
+    }
+    main.append(card)
+  }
+}
+load().catch(()=>status.textContent='تعذر تحميل المنتجات')
+</script>
+</html>
