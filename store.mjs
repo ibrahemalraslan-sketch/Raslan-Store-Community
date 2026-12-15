@@ -31,7 +31,28 @@ export function openStore(path = ':memory:') {
       if (db.isTransaction) db.exec('COMMIT')
     }
   }
-  return { catalog, buy, close:()=>db.close() }
+  // Local administration only; never exposed through the demo HTTP API.
+  function addProduct(name, cents, stock) {
+    if (typeof name !== 'string' || !name.trim() || name.trim().length > 120 ||
+        !Number.isSafeInteger(cents) || cents < 1 || cents > 100000000 ||
+        !Number.isSafeInteger(stock) || stock < 0 || stock > 1000000)
+      return {error:'Invalid product'}
+    return db.prepare('INSERT INTO products(name,cents,stock) VALUES(?,?,?) RETURNING *')
+      .get(name.trim(),cents,stock)
+  }
+  function adjustStock(id, delta) {
+    if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(delta) ||
+        delta === 0 || Math.abs(delta) > 1000000) return {error:'Invalid adjustment'}
+    return db.prepare('UPDATE products SET stock=stock+? WHERE id=? AND stock+? BETWEEN 0 AND 1000000 RETURNING *')
+      .get(delta,id,delta) || {error:'Unknown product or stock outside allowed range'}
+  }
+  function recentOrders(limit = 20) {
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 100) return {error:'Invalid limit'}
+    return db.prepare(`SELECT o.receipt,o.product,p.name,o.cents,
+      CASE WHEN o.request LIKE 'tg:%' THEN 'telegram' ELSE 'web' END AS channel
+      FROM orders o JOIN products p ON p.id=o.product ORDER BY o.rowid DESC LIMIT ?`).all(limit)
+  }
+  return { catalog, buy, addProduct, adjustStock, recentOrders, close:()=>db.close() }
 }
 
 export function reply(store, update) {

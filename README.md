@@ -13,6 +13,20 @@ node server.mjs
 
 Open http://127.0.0.1:8080 and press **جرّب الطلب**. You should see a DEMO code, a receipt ID and one fewer unit. Refresh to confirm the stock persists. Stop with Ctrl+C. To start with fresh temporary stock, run `STORE_DB=:memory: node server.mjs` in Bash.
 
+## Local inventory administration
+
+Run these commands on the same machine and with the same `STORE_DB` path as the server. Prices are in integer US cents. This CLI is intentionally not exposed to HTTP or Telegram.
+
+```sh
+node admin.mjs list
+node admin.mjs add "Demo template" 399 10
+node admin.mjs stock 1 5
+node admin.mjs stock 1 -2
+node admin.mjs orders 20
+```
+
+Stock adjustments are relative and atomic. Negative inventory is rejected. The latest-orders view shows receipt, product, recorded price and channel, without chat IDs, request keys or delivery codes. These are simulated orders, not financial records. No production access controls are provided.
+
 ## Optional Telegram demo
 
 Create a separate test bot through [BotFather](https://t.me/BotFather). Use a fresh bot with no webhook or other polling process. Stop the web server, then start both interfaces together in Bash.
