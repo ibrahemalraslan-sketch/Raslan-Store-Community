@@ -1,6 +1,12 @@
 # Raslan Store Community
 
-Build an Arabic digital goods demo with one inventory for a web shop and a Telegram bot. This standalone teaching project uses Node.js and SQLite with no npm dependencies. Every order creates a simulated code. No money changes hands.
+Build an Arabic chat-app virtual currency top-up simulator with one inventory for a web shop and a Telegram bot. This standalone teaching project uses Node.js and SQLite with no npm dependencies. Every order creates a simulated code. No money changes hands. No real top-ups are performed.
+
+## Example catalog
+
+Fresh demo databases include YoHo (Coins), Yalla Live (Gold) and BIGO LIVE (Diamonds). All package quantities, prices and availability are invented examples, not official offers. Brand names identify the applications only; this independent educational project is not affiliated with or authorized by them. Real integrations require the applicable provider agreements and approved APIs.
+
+Existing databases retain their products and receipts to avoid relabeling historical orders. To preview the new sample catalog, use a fresh database with `STORE_DB=:memory: node server.mjs` or a new file path.
 
 ## Try it locally
 
@@ -11,7 +17,21 @@ node --test test.mjs
 node server.mjs
 ```
 
-Open http://127.0.0.1:8080 and press **جرّب الطلب**. You should see a DEMO code, a receipt ID and one fewer unit. Refresh to confirm the stock persists. Stop with Ctrl+C. To start with fresh temporary stock, run `STORE_DB=:memory: node server.mjs` in Bash.
+Open http://127.0.0.1:8080 and press **جرّب الشحن**. You should see a DEMO code, a receipt ID and one fewer unit. Refresh to confirm the stock persists. Stop with Ctrl+C. To start with fresh temporary stock, run `STORE_DB=:memory: node server.mjs` in Bash.
+
+## Local inventory administration
+
+Run these commands on the same machine and with the same `STORE_DB` path as the server. Prices are in integer US cents. This CLI is intentionally not exposed to HTTP or Telegram.
+
+```sh
+node admin.mjs list
+node admin.mjs add "Demo coin pack" 399 10
+node admin.mjs stock 1 5
+node admin.mjs stock 1 -2
+node admin.mjs orders 20
+```
+
+Stock adjustments are relative and atomic. Negative inventory is rejected. The latest-orders view shows receipt, product, recorded price and channel, without chat IDs, request keys or delivery codes. These are simulated orders, not financial records. No production access controls are provided.
 
 ## Optional Telegram demo
 
