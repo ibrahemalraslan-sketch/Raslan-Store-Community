@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>رسلان | إدارة المجتمع</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1200px;padding:24px;background:#08151f;color:#edf7fa;font:16px/1.6 system-ui}h1,h2,p{margin:0 0 12px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:24px}a{color:#89e8ce}section{background:#132633;border:1px solid #2a4654;border-radius:16px;padding:18px;margin:14px 0}input,button{font:inherit;padding:10px;border-radius:8px;border:1px solid #41616e}input{background:#08151f;color:#fff;min-width:0;width:100%}button{background:#89e8ce;color:#102929;font-weight:bold;cursor:pointer}button:disabled{opacity:.5;cursor:wait}form,.actions{display:flex;gap:10px;align-items:end;flex-wrap:wrap}label{display:grid;gap:5px;flex:1;min-width:130px}small{color:#a9c2cd}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.stat{padding:16px;border-radius:12px;background:#203b49}.stat b{display:block;font-size:26px;color:#89e8ce}.scroll{overflow:auto}table{width:100%;border-collapse:collapse;text-align:start}th,td{padding:12px;border-bottom:1px solid #294653;text-align:start;white-space:nowrap}td:first-child{white-space:normal}td input{width:90px}#message{min-height:26px;color:#89e8ce}#message[data-error="true"]{color:#ffb4a8}[hidden]{display:none!important}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #89e8ce;outline-offset:3px}
+</style>
+<header><div><small dir="ltr">RASLAN COMMUNITY</small><h1>لوحة التحكم</h1></div><a href="/">واجهة المتجر</a></header>
+<p>نسخة محلية تعليمية. لا توجد أموال أو عمليات شحن حقيقية.</p>
+<section><form id="login"><label>رمز الإدارة المحلي<input id="token" type="password" autocomplete="off" required minlength="32"></label><button>دخول / تحديث</button><button type="button" id="logout">خروج</button></form><p id="message" role="status" aria-live="polite"></p></section>
+<div id="dashboard" hidden>
+<section class="stats" aria-label="ملخص"><div class="stat">المنتجات<b id="count">0</b></div><div class="stat">المخزون المتوفر<b id="stock">0</b></div><div class="stat">آخر الطلبات (حتى 100)<b id="ordersCount">0</b></div></section>
+<section><h2>إضافة باقة</h2><form id="add"><label>اسم الباقة<input name="name" maxlength="120" required></label><label>السعر التجريبي بالسنت<input name="cents" type="number" min="1" max="100000000" step="1" required></label><label>المخزون<input name="stock" type="number" min="0" max="1000000" step="1" required></label><button>إضافة</button></form></section>
+<section><h2>المنتجات والمخزون</h2><small>التعديل نسبي: +5 للإضافة أو -2 للخصم.</small><div class="scroll"><table><thead><tr><th>المنتج</th><th>السعر</th><th>المخزون</th><th>تعديل الكمية</th></tr></thead><tbody id="products"></tbody></table></div></section>
+<section><h2>سجل الطلبات التجريبية</h2><div class="scroll"><table><thead><tr><th>المنتج</th><th>السعر المسجل</th><th>المصدر</th><th>رقم الإيصال</th></tr></thead><tbody id="orders"></tbody></table></div></section>
+</div>
+<script type="module">
+const $=id=>document.getElementById(id)
+let token='',busy=false
+const money=c=>'$'+(c/100).toFixed(2)
+function message(text,error=false){$('message').textContent=text;$('message').dataset.error=String(error)}
+async function api(path,data){
+ const response=await fetch('/admin/api/'+path,{method:data?'POST':'GET',headers:{Authorization:'Bearer '+token,...(data?{'Content-Type':'application/json'}:{})},...(data?{body:JSON.stringify(data)}:{})})
+ const result=await response.json()
+ if(!response.ok){if(response.status===401){token='';$('dashboard').hidden=true}throw Error(result.error||'تعذر تنفيذ الطلب')}
+ return result
+}
+function cell(row,value){const td=row.insertCell();td.textContent=value;return td}
+async function refresh(){
+ const state=await api('state')
+ $('count').textContent=state.products.length
+ $('stock').textContent=state.products.reduce((n,p)=>n+p.stock,0)
+ $('ordersCount').textContent=state.orders.length
+ $('products').replaceChildren()
+ for(const p of state.products){
+  const row=$('products').insertRow()
+  cell(row,p.name);cell(row,money(p.cents));cell(row,p.stock)
+  const td=row.insertCell(),form=document.createElement('form'),input=document.createElement('input'),button=document.createElement('button')
+  input.type='number';input.step='1';input.min='-1000000';input.max='1000000';input.required=true;input.setAttribute('aria-label','تعديل مخزون '+p.name)
+  button.textContent='حفظ';form.append(input,button);td.append(form)
+  form.onsubmit=e=>{e.preventDefault();run(async()=>{await api('stock',{id:p.id,delta:Number(input.value)});await refresh();message('تم تحديث المخزون')})}
+ }
+ $('orders').replaceChildren()
+ for(const o of state.orders){const row=$('orders').insertRow();cell(row,o.name);cell(row,money(o.cents));cell(row,o.channel==='telegram'?'تلغرام':'الموقع');cell(row,o.receipt).dir='ltr'}
+ $('dashboard').hidden=false
+}
+async function run(task){if(busy)return;busy=true;try{await task()}catch(e){message(e.message,true)}finally{busy=false}}
+$('login').onsubmit=e=>{e.preventDefault();run(async()=>{token=$('token').value;$('token').value='';await refresh();message('تم تحميل البيانات')})}
+$('logout').onclick=()=>{if(busy)return;token='';$('token').value='';$('dashboard').hidden=true;$('products').replaceChildren();$('orders').replaceChildren();message('تم الخروج')}
+$('add').onsubmit=e=>{e.preventDefault();run(async()=>{const form=e.target,v=new FormData(form);await api('products',{name:v.get('name'),cents:Number(v.get('cents')),stock:Number(v.get('stock'))});form.reset();await refresh();message('تمت إضافة الباقة')})}
+</script>
+</html>

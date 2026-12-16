@@ -19,9 +19,21 @@ node server.mjs
 
 Open http://127.0.0.1:8080 and press **جرّب الشحن**. You should see a DEMO code, a receipt ID and one fewer unit. Refresh to confirm the stock persists. Stop with Ctrl+C. To start with fresh temporary stock, run `STORE_DB=:memory: node server.mjs` in Bash.
 
+## Local graphical dashboard
+
+The optional browser dashboard is disabled by default. Generate a strong local token and start the server in Bash (Node.js 24):
+
+```sh
+export ADMIN_TOKEN="$(node -e "process.stdout.write(require('node:crypto').randomBytes(32).toString('hex'))")"
+printf '%s\n' "$ADMIN_TOKEN"
+node server.mjs
+```
+
+Open http://127.0.0.1:8080/admin and paste the token. Add sample packages, adjust stock, and inspect the latest 100 simulated orders. The token is held in page memory, not browser storage; the local API requires a bearer token of at least 32 characters and same-origin writes. Do not share the token or expose this HTTP demo to the internet. Stop the server and unset ADMIN_TOKEN when finished. The CLI below remains available.
+
 ## Local inventory administration
 
-Run these commands on the same machine and with the same `STORE_DB` path as the server. Prices are in integer US cents. This CLI is intentionally not exposed to HTTP or Telegram.
+Run these commands on the same machine and with the same `STORE_DB` path as the server. Prices are in integer US cents. The CLI itself is not exposed to HTTP or Telegram.
 
 ```sh
 node admin.mjs list

@@ -1,12 +1,14 @@
 import { createServer } from 'node:http'
 import { readFileSync } from 'node:fs'
 import { openStore, reply } from './store.mjs'
+import { handleAdmin } from './admin-http.mjs'
 
 const store = openStore(process.env.STORE_DB || 'demo.sqlite')
 const page = readFileSync(new URL('./index.html',import.meta.url))
+const adminPage = readFileSync(new URL('./admin.html',import.meta.url))
 const port = Number(process.env.PORT || 8080)
 const host = '127.0.0.1:'+port
-createServer((req,res)=>{
+createServer(async (req,res)=>{
   res.setHeader('Cache-Control','no-store')
   res.setHeader('X-Frame-Options','DENY')
   function json(status,data) {
@@ -15,6 +17,7 @@ createServer((req,res)=>{
   }
   try {
     if (req.headers.host !== host) return json(403,{error:'Host'})
+    if (await handleAdmin(req,res,{store,token:process.env.ADMIN_TOKEN,origin:'http://'+host,page:adminPage})) return
     if (req.method==='GET' && req.url==='/') {
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
       return res.end(page)

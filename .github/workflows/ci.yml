@@ -16,4 +16,5 @@ jobs:
           node-version: '24'
       - run: node --check server.mjs
       - run: node --check store.mjs
-      - run: node --test test.mjs
+      - run: node --check admin-http.mjs
+      - run: node --test test.mjs admin-http.test.mjs

@@ -13,17 +13,28 @@ article,section{background:#142634;border:1px solid #294653;border-radius:21px;p
 h2{font-size:20px;margin:14px 0 24px}b{font-size:24px}
 button{background:#89e8ce;color:#102929;border:0;border-radius:12px;padding:10px;font:inherit;font-weight:bold;width:100%;margin-top:22px;cursor:pointer}
 button:disabled{opacity:.5;cursor:default}section{margin-top:18px;overflow-wrap:anywhere}section:empty{display:none}code{color:#89e8ce;display:block;direction:ltr;text-align:right}
+a{color:#89e8ce}.toolbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:20px}.toolbar input[type=search]{flex:1;min-width:150px;padding:12px;background:#142634;color:#effaf8;border:1px solid #41616e;border-radius:12px;font:inherit}.toolbar label{white-space:nowrap}article{display:flex;flex-direction:column}article h2{flex:1}article button{margin-top:18px}article:hover{border-color:#89e8ce}#empty{margin:15px 0}button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #89e8ce;outline-offset:3px}
 </style>
-<header><strong dir="ltr">RASLAN</strong><small>نسخة المجتمع · تجريبية</small></header>
+<header><strong dir="ltr">RASLAN</strong><small>نسخة المجتمع · تجريبية</small><a href="/admin">الإدارة المحلية</a></header>
 <h1>شحن العملات والنقاط</h1>
 <p>محاكاة مستقلة لشحن عملات تطبيقات الدردشة. الأسعار والباقات والمخزون تجريبية؛ لا دفع ولا شحن فعلي. لسنا تابعين للتطبيقات المذكورة أو موزعين معتمدين لها.</p>
-<main></main><section role="status" aria-live="polite"></section>
+<div class="toolbar"><input id="search" type="search" placeholder="ابحث عن تطبيق أو باقة" aria-label="بحث المنتجات"><label><input id="available" type="checkbox"> المتوفر فقط</label></div>
+<p id="empty" hidden>لا توجد باقات مطابقة.</p><main></main><section role="status" aria-live="polite"></section>
 <script type="module">
 const main=document.querySelector('main'), status=document.querySelector('section')
+let items=[]
+const search=document.getElementById('search'),available=document.getElementById('available')
 async function load(){
-  const items=await (await fetch('/catalog')).json()
+  const res=await fetch('/catalog')
+  if(!res.ok) throw Error()
+  items=await res.json()
+  render()
+}
+function render(){
+  const shown=items.filter(p=>p.name.toLowerCase().includes(search.value.trim().toLowerCase())&&(!available.checked||p.stock>0))
+  document.getElementById('empty').hidden=shown.length>0
   main.replaceChildren()
-  for(const item of items){
+  for(const item of shown){
     const card=document.createElement('article')
     card.innerHTML='<span></span><h2></h2><footer><b dir="ltr"></b><small></small></footer><button></button>'
     const [tag,title,footer,button]=card.children
@@ -58,6 +69,8 @@ async function load(){
     main.append(card)
   }
 }
+search.oninput=render
+available.onchange=render
 load().catch(()=>status.textContent='تعذر تحميل المنتجات')
 </script>
 </html>
