@@ -9,7 +9,7 @@ export function openStore(path = ':memory:') {
     CREATE TABLE IF NOT EXISTS orders(
       request TEXT PRIMARY KEY, product INTEGER, receipt TEXT, cents INTEGER, delivery TEXT);
     INSERT OR IGNORE INTO products VALUES
-      (1,'قالب تنظيم الدراسة',250,12),(2,'دفتر المصاريف',500,8),(3,'مخطط الأسبوع',100,3);`)
+      (1,'YoHo — 1000 Coins (تجريبي)',250,12),(2,'Yalla Live — 500 Gold (تجريبي)',500,8),(3,'BIGO LIVE — 50 Diamonds (تجريبي)',100,3);`)
   function catalog() {
     return db.prepare('SELECT * FROM products ORDER BY id').all()
   }
@@ -59,9 +59,9 @@ export function reply(store, update) {
   const message = update.message
   if (message?.chat?.type !== 'private' || !Number.isSafeInteger(update.update_id)) return
   const match = /^\/buy\s+(\d+)$/.exec(message.text?.trim() || '')
-  if (!match) return ['رسلان • متجر تجريبي بلا دفع', ...store.catalog().map(
+  if (!match) return ['رسلان • محاكاة شحن العملات — لا دفع ولا شحن فعلي — غير تابع للتطبيقات المذكورة', ...store.catalog().map(
     p=>p.name+' | $'+(p.cents/100).toFixed(2)+' | المتوفر '+p.stock+'\n/buy '+p.id
   )].join('\n\n')
   const order = store.buy(Number(match[1]),'tg:'+message.chat.id+':'+update.update_id)
-  return order.error || 'طلب تجريبي '+order.receipt+'\nرمز تجريبي '+order.delivery
+  return order.error || 'محاكاة طلب شحن (لا شحن فعلي) '+order.receipt+'\nرمز تجريبي '+order.delivery
 }

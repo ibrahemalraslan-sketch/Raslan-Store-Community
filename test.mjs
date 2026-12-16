@@ -64,3 +64,15 @@ test('recent orders show receipt and channel but omit private references and del
     assert.ok(s.recentOrders(101).error)
   } finally { s.close() }
 })
+
+test('fresh catalog includes clearly marked sample chat-app currency packs',()=>{
+  const s=openStore()
+  try {
+    assert.deepEqual(s.catalog().map(p=>p.name),[
+      'YoHo — 1000 Coins (تجريبي)',
+      'Yalla Live — 500 Gold (تجريبي)',
+      'BIGO LIVE — 50 Diamonds (تجريبي)'
+    ])
+    assert.match(reply(s,{update_id:1,message:{chat:{id:1,type:'private'},text:'/start'}}),/لا دفع ولا شحن فعلي/)
+  } finally { s.close() }
+})

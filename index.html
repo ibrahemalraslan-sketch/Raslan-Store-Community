@@ -15,8 +15,8 @@ button{background:#89e8ce;color:#102929;border:0;border-radius:12px;padding:10px
 button:disabled{opacity:.5;cursor:default}section{margin-top:18px;overflow-wrap:anywhere}section:empty{display:none}code{color:#89e8ce;display:block;direction:ltr;text-align:right}
 </style>
 <header><strong dir="ltr">RASLAN</strong><small>نسخة المجتمع · تجريبية</small></header>
-<h1>أدواتك الرقمية</h1>
-<p>جرّب الطلب واستلم رمزاً وهمياً. ما في أي دفع أو تحميل فعلي.</p>
+<h1>شحن العملات والنقاط</h1>
+<p>محاكاة مستقلة لشحن عملات تطبيقات الدردشة. الأسعار والباقات والمخزون تجريبية؛ لا دفع ولا شحن فعلي. لسنا تابعين للتطبيقات المذكورة أو موزعين معتمدين لها.</p>
 <main></main><section role="status" aria-live="polite"></section>
 <script type="module">
 const main=document.querySelector('main'), status=document.querySelector('section')
@@ -27,13 +27,13 @@ async function load(){
     const card=document.createElement('article')
     card.innerHTML='<span></span><h2></h2><footer><b dir="ltr"></b><small></small></footer><button></button>'
     const [tag,title,footer,button]=card.children
-    tag.textContent='ملف رقمي / 0'+item.id
+    tag.textContent='باقة تجريبية / 0'+item.id
     title.textContent=item.name
     footer.firstChild.textContent='$'+(item.cents/100).toFixed(2)
     footer.lastChild.textContent='المتوفر '+item.stock
     button.disabled=!item.stock
     const key='pending:'+item.id
-    button.textContent=item.stock?'جرّب الطلب':'نفدت الكمية'
+    button.textContent=item.stock?'جرّب الشحن':'نفدت الكمية'
     button.onclick=async()=>{
       button.disabled=true
       const id=sessionStorage.getItem(key)||crypto.randomUUID()
